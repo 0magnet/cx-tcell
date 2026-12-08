@@ -1,0 +1,45 @@
+package main
+
+import "sys/tcell"
+
+// The tcell library on a simulated screen of 40 by 10, which shows nothing
+// on the terminal and never waits for a key. A color is 0xRRGGBB, here
+// 16711680 for red, or 16777216 plus a palette index, here 14 for aqua.
+func main() {
+	var opened bool
+	var problem str
+	opened, problem = tcell.ScreenOpenSimulated(40, 10)
+	printf("open %v %s\n", opened, problem)
+	var columns i32
+	var rows i32
+	columns, rows = tcell.ScreenSizeGet()
+	printf("size %d %d\n", columns, rows)
+	tcell.CursorHide()
+	tcell.ScreenClear()
+	tcell.CellSet(1, 2, "x", 16711680, 16777216 + 14, 1 + 32)
+	tcell.TextSet(3, 4, "hello", -1, -1, 0)
+	tcell.ScreenShow()
+	var text str
+	var foreground i32
+	var background i32
+	var attributes i32
+	text, foreground, background, attributes = tcell.CellGet(1, 2)
+	printf("cell %s %d %d %d\n", text, foreground, background, attributes)
+	text, foreground, background, attributes = tcell.CellGet(5, 4)
+	printf("cell %s %d %d %d\n", text, foreground, background, attributes)
+	tcell.EventKeyPost(256, 97, 0)
+	tcell.EventKeyPost(260, 0, 2)
+	var kind i32
+	var key i32
+	var character i32
+	var modifiers i32
+	var i i32
+	for i = 0; i < 3; i++ {
+		kind, key, character, modifiers, columns, rows = tcell.EventRead(600)
+		printf("event %d %d %d %d %d %d\n", kind, key, character, modifiers, columns, rows)
+	}
+	tcell.ScreenRedraw()
+	tcell.ScreenClose()
+	kind, key, character, modifiers, columns, rows = tcell.EventRead(-1)
+	printf("closed %d\n", kind)
+}
