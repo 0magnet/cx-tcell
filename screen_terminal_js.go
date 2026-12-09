@@ -4,6 +4,7 @@ package cxtcell
 
 import (
 	"errors"
+	"time"
 
 	"github.com/0magnet/bottle/proc"
 	"github.com/gdamore/tcell/v3"
@@ -49,4 +50,13 @@ func screenTerminalNew() (tcell.Screen, error) {
 		}
 	})
 	return tcell.NewTerminfoScreenFromTty(tty)
+}
+
+// screenPaintYield gives the page's thread back for a moment, as a program
+// on the page only lets the browser paint when every goroutine blocks. The
+// Go reference, termanim tetris Play, sleeps the same millisecond per frame.
+func screenPaintYield() {
+	if !screenSimulated {
+		time.Sleep(time.Millisecond)
+	}
 }

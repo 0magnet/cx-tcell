@@ -119,10 +119,12 @@ func ScreenClear() {
 	}
 }
 
-// ScreenShow writes the cells that changed to the terminal.
+// ScreenShow writes the cells that changed to the terminal, and under js/wasm
+// lets the page paint them before the program goes on.
 func ScreenShow() {
 	if screenOpened != nil {
 		screenOpened.Show()
+		screenPaintYield()
 	}
 }
 
