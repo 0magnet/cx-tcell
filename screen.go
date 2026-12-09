@@ -5,7 +5,6 @@
 package cxtcell
 
 import (
-	"runtime"
 	"time"
 
 	"github.com/gdamore/tcell/v3"
@@ -60,10 +59,7 @@ func ScreenOpen() (bool, string) {
 	if screenOpened != nil {
 		return false, "a tcell screen is already open"
 	}
-	if runtime.GOOS == "js" {
-		return false, "tcell has no terminal under js/wasm"
-	}
-	screen, err := tcell.NewScreen()
+	screen, err := screenTerminalNew()
 	if err != nil {
 		return false, err.Error()
 	}

@@ -9,7 +9,7 @@ require (
 
 require (
 	github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992 // indirect
-	github.com/0magnet/bottle v0.0.1-0.20261128194400-933074d2002b // indirect
+	github.com/0magnet/bottle v0.0.1-0.20261204170620-754a3da38e36 // indirect
 	github.com/0magnet/websh v0.0.1-0.20261202210137-407db2a23c45 // indirect
 	github.com/benhoyt/goawk v1.32.0 // indirect
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect

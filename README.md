@@ -25,7 +25,7 @@ screen a program left open when the run ends.
 
 | Function | Does |
 |---|---|
-| `tcell.ScreenOpen() (opened bool, problem str)` | Opens the terminal of the process as the screen. False with the problem when it fails, and always under js/wasm. |
+| `tcell.ScreenOpen() (opened bool, problem str)` | Opens the terminal of the process as the screen. Under js/wasm it is the terminal bottle's proc gave the program, as the skywire desk shell (websh) does. False with the problem when it fails. |
 | `tcell.ScreenOpenSimulated(columns i32, rows i32) (opened bool, problem str)` | Opens a simulated screen with 2^24 colors. Nothing reaches the terminal and EventRead never waits. For tests. |
 | `tcell.ScreenClose()` | Gives the terminal back. Does nothing when no screen is open. |
 | `tcell.ScreenSizeGet() (columns i32, rows i32)` | The size of the screen, 0 and 0 when none is open. |
