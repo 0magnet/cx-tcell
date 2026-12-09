@@ -1,7 +1,5 @@
 github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992 h1:pZAOYtc0bq6O2bND5d/QRt9k1rctn24XrEJocleRqAw=
 github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992/go.mod h1:NSftFi+9304TBnW2Le6Vd3q19YrVL3CbErMOMDmPxmU=
-github.com/0magnet/bottle v0.0.1-0.20261128194400-933074d2002b h1:SafvZwqmc60/QoAgyMy8UIc8opEp2reGv8tenbxKsXw=
-github.com/0magnet/bottle v0.0.1-0.20261128194400-933074d2002b/go.mod h1:02z8sWzqF3QH4SjMxnx5bnysFUqsw9CdUTtIj+CIxkw=
 github.com/0magnet/bottle v0.0.1-0.20261204170620-754a3da38e36 h1:Nxk+w53tQO36SpY+Fh+OPhGxTOG3SjsbkiXvMH4UIoQ=
 github.com/0magnet/bottle v0.0.1-0.20261204170620-754a3da38e36/go.mod h1:02z8sWzqF3QH4SjMxnx5bnysFUqsw9CdUTtIj+CIxkw=
 github.com/0magnet/websh v0.0.1-0.20261202210137-407db2a23c45 h1:SlaTWrvDxrSelqC5Ewlqq1tnXYJeiE3jVEFWOXC3+xY=
