@@ -3,15 +3,15 @@ module github.com/0magnet/cx-tcell
 go 1.27.4
 
 require (
-	github.com/0magnet/bottle v0.0.1-0.20261204170620-754a3da38e36
+	github.com/0magnet/bottle v0.0.1-0.20261210171325-9462206cff50
 	github.com/gdamore/tcell/v3 v3.6.0
 	github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261208233726-97872efb4d9d
 )
 
 require (
 	github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992 // indirect
-	github.com/0magnet/websh v0.0.1-0.20261209191220-9558fdb86a16 // indirect
-	github.com/benhoyt/goawk v1.32.0 // indirect
+	github.com/0magnet/websh v0.0.1-0.20261210210426-6ba74935ca4c // indirect
+	github.com/benhoyt/goawk v1.33.0 // indirect
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
@@ -38,7 +38,7 @@ require (
 	github.com/u-root/u-root v0.16.1-0.20261202061034-b65ce18830e6 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/image v0.49.0 // indirect
-	golang.org/x/mobile v0.0.0-20261202152028-1141fba19917 // indirect
+	golang.org/x/mobile v0.0.0-20261210021432-8278c22f72ca // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
