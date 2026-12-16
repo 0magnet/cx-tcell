@@ -3,14 +3,14 @@ module github.com/0magnet/cx-tcell
 go 1.27.4
 
 require (
-	github.com/0magnet/bottle v0.0.1-0.20261210171325-9462206cff50
+	github.com/0magnet/bottle v0.0.1-0.20261215212404-2f365bc61770
 	github.com/gdamore/tcell/v3 v3.6.0
 	github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261208233726-97872efb4d9d
 )
 
 require (
 	github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992 // indirect
-	github.com/0magnet/websh v0.0.1-0.20261214225938-a0cac2c52995 // indirect
+	github.com/0magnet/websh v0.0.1-0.20261216012648-66368c7fc3bf // indirect
 	github.com/benhoyt/goawk v1.33.0 // indirect
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
@@ -21,7 +21,7 @@ require (
 	github.com/go-gl/glfw/v3.3/glfw v0.0.0-20260823155953-d41da22a9587 // indirect
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
-	github.com/itchyny/gojq v0.12.20 // indirect
+	github.com/itchyny/gojq v0.12.21 // indirect
 	github.com/itchyny/timefmt-go v0.1.9 // indirect
 	github.com/ivanpirog/coloredcobra v1.0.2-0.20261108023330-9f19e1d2ab67 // indirect
 	github.com/klauspost/compress v1.21.0 // indirect
@@ -36,7 +36,7 @@ require (
 	github.com/spf13/cobra v1.10.2 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/u-root/u-root v0.16.1-0.20261202061034-b65ce18830e6 // indirect
-	golang.org/x/crypto v0.61.0 // indirect
+	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/image v0.49.0 // indirect
 	golang.org/x/mobile v0.0.0-20261210021432-8278c22f72ca // indirect
 	golang.org/x/sys v0.51.0 // indirect
