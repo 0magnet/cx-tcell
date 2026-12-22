@@ -2,7 +2,7 @@
 package main
 
 import (
-	cxtcell "github.com/skycoin/skycoin-cx-tcell"
+	cxtcell "github.com/0magnet/cx-tcell"
 	cx "github.com/skycoin/skycoin-cx/t11-cx-command-cx"
 )
 

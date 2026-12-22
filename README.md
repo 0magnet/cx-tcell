@@ -12,7 +12,7 @@ program gets a Go library it imports is still being decided there. Until
 then [cmd/cx](cmd/cx/main.go) builds a cx with the library linked:
 
 ```sh
-go install github.com/skycoin/skycoin-cx-tcell/cmd/cx@latest
+go install github.com/0magnet/cx-tcell/cmd/cx@latest
 cx --enable=tcell program.cx
 ```
 
