@@ -13,13 +13,18 @@ import (
 
 var libraryRegisterOnce sync.Once
 
-func libraryRun(t *testing.T, args ...string) (int, string) {
+func libraryRegister(t *testing.T) {
 	t.Helper()
 	libraryRegisterOnce.Do(func() {
 		if err := extension.LibraryRegister(Library()); err != nil {
 			t.Fatal(err)
 		}
 	})
+}
+
+func libraryRun(t *testing.T, args ...string) (int, string) {
+	t.Helper()
+	libraryRegister(t)
 	var output bytes.Buffer
 	code := cx.ProgramRun(append(args, "testdata/screen.cx"), cx.ProgramRunOptions{ProgramRunOptionsStdoutWriter: &output, ProgramRunOptionsStderrWriter: &output})
 	return code, output.String()
@@ -29,27 +34,20 @@ func libraryRun(t *testing.T, args ...string) (int, string) {
 // the library, reads the cells back and reads the posted keys.
 func TestLibraryProgramSimulatedScreen(t *testing.T) {
 	const want = "open true \nsize 40 10\ncell x 16711680 16777230 33\ncell l -1 -1 0\nevent 1 256 97 0 40 10\nevent 1 260 0 2 40 10\nevent 0 0 0 0 40 10\nclosed 3\n"
-	if code, output := libraryRun(t, "--enable=tcell"); code != 0 || output != want {
-		t.Errorf("exit %d, output %q, want %q", code, output, want)
+	for _, executor := range []string{"old", "vm"} {
+		if code, output := libraryRun(t, "--enable=tcell", "--executor="+executor); code != 0 || output != want {
+			t.Errorf("%s: exit %d, output %q, want %q", executor, code, output, want)
+		}
 	}
-	if screenOpened != nil {
+	if len(programScreens) != 0 {
 		t.Error("the screen is open after the run")
 	}
 }
 
-// The library reaches the terminal, so a run without --enable=tcell is
-// refused, and vm refuses its functions by name.
+// The library reaches the terminal, so a run without --enable=tcell is refused.
 func TestLibraryProgramRefused(t *testing.T) {
-	for _, run := range []struct {
-		args   []string
-		code   int
-		output string
-	}{
-		{nil, valuetypes.CXRuntimeLibraryDisabled, "library tcell is not enabled, enable it with --enable=tcell"},
-		{[]string{"--enable=tcell", "--executor=vm"}, valuetypes.CXRuntimeNotImplemented, "cannot run on vm: opcode outside subset tcell.ScreenOpenSimulated"},
-	} {
-		if code, output := libraryRun(t, run.args...); code != run.code || !strings.Contains(output, run.output) {
-			t.Errorf("%v: exit %d, output %q", run.args, code, output)
-		}
+	code, output := libraryRun(t)
+	if code != valuetypes.CXRuntimeLibraryDisabled || !strings.Contains(output, "library tcell is not enabled, enable it with --enable=tcell") {
+		t.Errorf("exit %d, output %q", code, output)
 	}
 }

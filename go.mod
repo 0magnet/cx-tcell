@@ -1,11 +1,11 @@
 module github.com/skycoin/skycoin-cx-tcell
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/0magnet/bottle v0.0.1-0.20261215212404-2f365bc61770
 	github.com/gdamore/tcell/v3 v3.6.0
-	github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261208233726-97872efb4d9d
+	github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261222220033-2dfd4d77a1de
 )
 
 require (
@@ -33,6 +33,7 @@ require (
 	github.com/mattn/go-runewidth v0.0.33 // indirect
 	github.com/skycoin/gltext v0.0.0-20200425002731-afdd8ff94e14 // indirect
 	github.com/skycoin/skycoin v0.28.9-0.20261202205804-946a7d56e0a5 // indirect
+	github.com/skycoin/skycoin-cx/t0-cx-library-driver v0.0.0-20261222212309-a00da9ddae74 // indirect
 	github.com/spf13/cobra v1.10.2 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/u-root/u-root v0.16.1-0.20261202061034-b65ce18830e6 // indirect

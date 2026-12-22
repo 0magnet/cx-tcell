@@ -8,4 +8,4 @@ import "github.com/gdamore/tcell/v3"
 func screenTerminalNew() (tcell.Screen, error) { return tcell.NewScreen() }
 
 // screenPaintYield does nothing: a terminal paints on its own.
-func screenPaintYield() {}
+func screenPaintYield(bool) {}

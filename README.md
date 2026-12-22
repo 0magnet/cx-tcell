@@ -17,15 +17,19 @@ cx --enable=tcell program.cx
 ```
 
 A program uses the library only under `--enable=tcell`, since it reaches the
-terminal. The functions run on the old loop, so `--executor=auto` runs such a
-program there. vm, `cx build` and native executables refuse them. cx closes a
-screen a program left open when the run ends.
+terminal. The old loop and vm run it. `cx build` and native executables refuse
+the functions. cx closes a screen a program left open when the run ends.
+
+Each program has its own screen, so a Go host that runs CX programs with
+`cx.ProgramRun` runs several that draw at the same time. `tcell.ScreenOpen`
+takes the screen of `ProgramRunOptionsScreen` when the host gives one, and the
+terminal of the process otherwise, which one program at a time can open.
 
 ## Functions
 
 | Function | Does |
 |---|---|
-| `tcell.ScreenOpen() (opened bool, problem str)` | Opens the terminal of the process as the screen. Under js/wasm it is the terminal bottle's proc gave the program, as the skywire desk shell (websh) does. False with the problem when it fails. |
+| `tcell.ScreenOpen() (opened bool, problem str)` | Opens the screen the host gave the program, or the terminal of the process. Under js/wasm it is the terminal bottle's proc gave the program, as the skywire desk shell (websh) does. False with the problem when it fails. |
 | `tcell.ScreenOpenSimulated(columns i32, rows i32) (opened bool, problem str)` | Opens a simulated screen with 2^24 colors. Nothing reaches the terminal and EventRead never waits. For tests. |
 | `tcell.ScreenClose()` | Gives the terminal back. Does nothing when no screen is open. |
 | `tcell.ScreenSizeGet() (columns i32, rows i32)` | The size of the screen, 0 and 0 when none is open. |

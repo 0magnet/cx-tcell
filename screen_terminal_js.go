@@ -55,8 +55,8 @@ func screenTerminalNew() (tcell.Screen, error) {
 // screenPaintYield gives the page's thread back for a moment, as a program
 // on the page only lets the browser paint when every goroutine blocks. The
 // Go reference, termanim tetris Play, sleeps the same millisecond per frame.
-func screenPaintYield() {
-	if !screenSimulated {
+func screenPaintYield(simulated bool) {
+	if !simulated {
 		time.Sleep(time.Millisecond)
 	}
 }

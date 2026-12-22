@@ -1,15 +1,18 @@
 // Package cxtcell binds github.com/gdamore/tcell/v3 for CX as the library
-// tcell, sys/tcell. A CX program draws on one process wide screen, the
-// terminal of the process or a simulated one, and reads its keys. Library
-// registers it with a cx built by cx.MainWithLibraries of skycoin-cx.
+// tcell, sys/tcell. Each CX program draws on one screen of its own, the
+// terminal its host gave it, the terminal of the process or a simulated one,
+// and reads its keys. Library registers it with a cx built by
+// cx.MainWithLibraries of skycoin-cx.
 package cxtcell
 
 import (
+	"sync/atomic"
 	"time"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/color"
 	"github.com/gdamore/tcell/v3/vt"
+	terminal "github.com/skycoin/skycoin-cx/t0-cx-library-terminal"
 )
 
 // The kinds of event EventRead returns.
@@ -45,127 +48,163 @@ const (
 // an RGB color reads back unchanged.
 const ScreenSimulatedColorCount = 1 << 24
 
-// belongs to the process, as the terminal of the terminal library does.
-var screenOpened tcell.Screen
+// ProgramScreen is the screen of one CX program. One goroutine uses it, the
+// run of its program. The functions on a nil ProgramScreen do what they do when
+// no screen is open.
+type ProgramScreen struct {
+	screenOpened    tcell.Screen
+	screenSimulated bool
+	// screenProcess says screenOpened is the terminal of the process.
+	screenProcess bool
+	// screenKeysPosted holds the keys EventKeyPost queued, which EventRead
+	// returns before the keys of the terminal.
+	screenKeysPosted []*tcell.EventKey
+	// screenStopRequested ends the wait of EventRead, nil for a program its
+	// host does not stop.
+	screenStopRequested *atomic.Bool
+}
 
-var screenSimulated bool
+// screenProcessTaken says a program draws on the terminal of the process,
+// which has room for one.
+var screenProcessTaken atomic.Bool
 
-// EventKeyPost queued, which EventRead returns before the keys of the terminal.
-var screenKeysPosted []*tcell.EventKey
+// screenStopPollInterval is how often a waiting EventRead looks for a stop.
+const screenStopPollInterval = 50 * time.Millisecond
 
-// ScreenOpen opens the terminal of the process as the screen and reports
-// success, with the problem when it fails.
-func ScreenOpen() (bool, string) {
-	if screenOpened != nil {
+// ScreenOpen opens host as the screen, the terminal the host of the program
+// gave it, or the terminal of the process when host is nil. It reports success,
+// with the problem when it fails, as when another program of the process draws
+// on that terminal.
+func (programScreen *ProgramScreen) ScreenOpen(host terminal.Screen) (bool, string) {
+	if programScreen.screenOpened != nil {
 		return false, "a tcell screen is already open"
+	}
+	if host != nil {
+		screen, err := tcell.NewTerminfoScreenFromTty(&screenHostTty{screenHostTtyScreen: host})
+		if err != nil {
+			return false, err.Error()
+		}
+		return programScreen.screenStart(screen, false)
+	}
+	if !screenProcessTaken.CompareAndSwap(false, true) {
+		return false, "another program draws on the terminal of the process"
 	}
 	screen, err := screenTerminalNew()
 	if err != nil {
+		screenProcessTaken.Store(false)
 		return false, err.Error()
 	}
-	return screenStart(screen, false)
+	opened, problem := programScreen.screenStart(screen, false)
+	programScreen.screenProcess = opened
+	if !opened {
+		screenProcessTaken.Store(false)
+	}
+	return opened, problem
 }
 
 // ScreenOpenSimulated opens a simulated terminal of columns by rows with 2^24
 // colors as the screen. Nothing reaches the terminal of the process, and
 // EventRead returns only the keys EventKeyPost queues and never waits.
-func ScreenOpenSimulated(columns int32, rows int32) (bool, string) {
-	if screenOpened != nil {
+func (programScreen *ProgramScreen) ScreenOpenSimulated(columns int32, rows int32) (bool, string) {
+	if programScreen.screenOpened != nil {
 		return false, "a tcell screen is already open"
 	}
 	if columns <= 0 || rows <= 0 {
 		return false, "a simulated screen needs a positive size"
 	}
-	terminal := vt.NewMockTerm(vt.MockOptSize{X: vt.Col(columns), Y: vt.Row(rows)}, vt.MockOptColors(ScreenSimulatedColorCount))
-	screen, err := tcell.NewTerminfoScreenFromTty(terminal)
+	simulated := vt.NewMockTerm(vt.MockOptSize{X: vt.Col(columns), Y: vt.Row(rows)}, vt.MockOptColors(ScreenSimulatedColorCount))
+	screen, err := tcell.NewTerminfoScreenFromTty(simulated)
 	if err != nil {
 		return false, err.Error()
 	}
-	return screenStart(screen, true)
+	return programScreen.screenStart(screen, true)
 }
 
-func screenStart(screen tcell.Screen, simulated bool) (bool, string) {
+func (programScreen *ProgramScreen) screenStart(screen tcell.Screen, simulated bool) (bool, string) {
 	if err := screen.Init(); err != nil {
 		return false, err.Error()
 	}
-	screenOpened, screenSimulated, screenKeysPosted = screen, simulated, nil
+	programScreen.screenOpened, programScreen.screenSimulated, programScreen.screenKeysPosted = screen, simulated, nil
 	return true, ""
 }
 
 // ScreenClose gives the terminal back as it was. It does nothing when no
-// screen is open, so cx calls it after every run as the LibraryRunEnd.
-func ScreenClose() {
-	if screenOpened == nil {
+// screen is open, so cx calls it after every run of a program.
+func (programScreen *ProgramScreen) ScreenClose() {
+	if programScreen == nil || programScreen.screenOpened == nil {
 		return
 	}
-	screenOpened.Fini()
-	screenOpened, screenSimulated, screenKeysPosted = nil, false, nil
+	programScreen.screenOpened.Fini()
+	if programScreen.screenProcess {
+		screenProcessTaken.Store(false)
+	}
+	programScreen.screenOpened, programScreen.screenSimulated, programScreen.screenProcess, programScreen.screenKeysPosted = nil, false, false, nil
 }
 
 // ScreenSizeGet returns the columns and rows of the screen, 0 and 0 when
 // none is open.
-func ScreenSizeGet() (int32, int32) {
-	if screenOpened == nil {
+func (programScreen *ProgramScreen) ScreenSizeGet() (int32, int32) {
+	if programScreen == nil || programScreen.screenOpened == nil {
 		return 0, 0
 	}
-	columns, rows := screenOpened.Size()
+	columns, rows := programScreen.screenOpened.Size()
 	return int32(columns), int32(rows)
 }
 
 // ScreenClear blanks every cell. The terminal changes at the next ScreenShow.
-func ScreenClear() {
-	if screenOpened != nil {
-		screenOpened.Clear()
+func (programScreen *ProgramScreen) ScreenClear() {
+	if programScreen != nil && programScreen.screenOpened != nil {
+		programScreen.screenOpened.Clear()
 	}
 }
 
 // ScreenShow writes the cells that changed to the terminal, and under js/wasm
 // lets the page paint them before the program goes on.
-func ScreenShow() {
-	if screenOpened != nil {
-		screenOpened.Show()
-		screenPaintYield()
+func (programScreen *ProgramScreen) ScreenShow() {
+	if programScreen != nil && programScreen.screenOpened != nil {
+		programScreen.screenOpened.Show()
+		screenPaintYield(programScreen.screenSimulated)
 	}
 }
 
 // ScreenRedraw writes every cell to the terminal again, as after a resize
 // or when something else wrote to it.
-func ScreenRedraw() {
-	if screenOpened != nil {
-		screenOpened.Sync()
+func (programScreen *ProgramScreen) ScreenRedraw() {
+	if programScreen != nil && programScreen.screenOpened != nil {
+		programScreen.screenOpened.Sync()
 	}
 }
 
 // CursorHide hides the cursor.
-func CursorHide() {
-	if screenOpened != nil {
-		screenOpened.HideCursor()
+func (programScreen *ProgramScreen) CursorHide() {
+	if programScreen != nil && programScreen.screenOpened != nil {
+		programScreen.screenOpened.HideCursor()
 	}
 }
 
 // CellSet puts the first character of text, a grapheme cluster, at column x
 // and row y, counted from 0, and a space when text is empty.
-func CellSet(x int32, y int32, text string, foreground int32, background int32, attributes int32) {
-	if screenOpened == nil {
+func (programScreen *ProgramScreen) CellSet(x int32, y int32, text string, foreground int32, background int32, attributes int32) {
+	if programScreen == nil || programScreen.screenOpened == nil {
 		return
 	}
 	if text == "" {
 		text = " "
 	}
-	screenOpened.Put(int(x), int(y), text, styleOf(foreground, background, attributes))
+	programScreen.screenOpened.Put(int(x), int(y), text, styleOf(foreground, background, attributes))
 }
 
 // TextSet puts text from column x on row y, one cell per character and two
 // for a wide one, up to the right edge, and returns the columns it used.
-func TextSet(x int32, y int32, text string, foreground int32, background int32, attributes int32) int32 {
-	if screenOpened == nil {
+func (programScreen *ProgramScreen) TextSet(x int32, y int32, text string, foreground int32, background int32, attributes int32) int32 {
+	if programScreen == nil || programScreen.screenOpened == nil {
 		return 0
 	}
 	style := styleOf(foreground, background, attributes)
 	column := int(x)
 	for text != "" {
 		var width int
-		text, width = screenOpened.Put(column, int(y), text, style)
+		text, width = programScreen.screenOpened.Put(column, int(y), text, style)
 		if width == 0 {
 			break
 		}
@@ -176,11 +215,11 @@ func TextSet(x int32, y int32, text string, foreground int32, background int32, 
 
 // CellGet returns the character and the style at column x and row y as the
 // next ScreenShow shows them, "" for a blank cell or one outside the screen.
-func CellGet(x int32, y int32) (string, int32, int32, int32) {
-	if screenOpened == nil {
+func (programScreen *ProgramScreen) CellGet(x int32, y int32) (string, int32, int32, int32) {
+	if programScreen == nil || programScreen.screenOpened == nil {
 		return "", ColorDefault, ColorDefault, 0
 	}
-	text, style, _ := screenOpened.Get(int(x), int(y))
+	text, style, _ := programScreen.screenOpened.Get(int(x), int(y))
 	if text == " " {
 		text = ""
 	}
@@ -190,15 +229,15 @@ func CellGet(x int32, y int32) (string, int32, int32, int32) {
 // EventKeyPost queues a key press as if the terminal had sent it, key a
 // tcell.Key, character the rune of tcell.KeyRune and modifiers a
 // tcell.ModMask. It reports false when no screen is open.
-func EventKeyPost(key int32, character int32, modifiers int32) bool {
-	if screenOpened == nil {
+func (programScreen *ProgramScreen) EventKeyPost(key int32, character int32, modifiers int32) bool {
+	if programScreen == nil || programScreen.screenOpened == nil {
 		return false
 	}
 	text := ""
 	if tcell.Key(key) == tcell.KeyRune {
 		text = string(character)
 	}
-	screenKeysPosted = append(screenKeysPosted, tcell.NewEventKeyEx(tcell.Key(key), text, tcell.ModMask(modifiers), true, tcell.Key(key), 1))
+	programScreen.screenKeysPosted = append(programScreen.screenKeysPosted, tcell.NewEventKeyEx(tcell.Key(key), text, tcell.ModMask(modifiers), true, tcell.Key(key), 1))
 	return true
 }
 
@@ -206,17 +245,17 @@ func EventKeyPost(key int32, character int32, modifiers int32) bool {
 // forever when it is negative. It returns the kind, then for a key its
 // tcell.Key, its rune when the key is tcell.KeyRune and its tcell.ModMask,
 // and the size of the screen. A simulated screen never waits.
-func EventRead(timeoutMilliseconds int32) (kind int32, key int32, character int32, modifiers int32, columns int32, rows int32) {
-	if screenOpened == nil {
+func (programScreen *ProgramScreen) EventRead(timeoutMilliseconds int32) (kind int32, key int32, character int32, modifiers int32, columns int32, rows int32) {
+	if programScreen == nil || programScreen.screenOpened == nil {
 		return EventKindScreenClosed, 0, 0, 0, 0, 0
 	}
-	if len(screenKeysPosted) > 0 {
-		event := screenKeysPosted[0]
-		screenKeysPosted = screenKeysPosted[1:]
-		return eventKeyRead(event)
+	if len(programScreen.screenKeysPosted) > 0 {
+		event := programScreen.screenKeysPosted[0]
+		programScreen.screenKeysPosted = programScreen.screenKeysPosted[1:]
+		return programScreen.eventKeyRead(event)
 	}
-	if screenSimulated {
-		columns, rows = ScreenSizeGet()
+	if programScreen.screenSimulated {
+		columns, rows = programScreen.ScreenSizeGet()
 		return EventKindNone, 0, 0, 0, columns, rows
 	}
 	var timeoutExpiry <-chan time.Time
@@ -225,29 +264,39 @@ func EventRead(timeoutMilliseconds int32) (kind int32, key int32, character int3
 		defer timer.Stop()
 		timeoutExpiry = timer.C
 	}
+	var stopPoll <-chan time.Time
+	if programScreen.screenStopRequested != nil {
+		ticker := time.NewTicker(screenStopPollInterval)
+		defer ticker.Stop()
+		stopPoll = ticker.C
+	}
 	for {
 		select {
-		case event, open := <-screenOpened.EventQ():
+		case event, open := <-programScreen.screenOpened.EventQ():
 			if !open {
 				return EventKindScreenClosed, 0, 0, 0, 0, 0
 			}
 			switch event := event.(type) {
 			case *tcell.EventKey:
 				if event.Pressed() {
-					return eventKeyRead(event)
+					return programScreen.eventKeyRead(event)
 				}
 			case *tcell.EventResize:
 				width, height := event.Size()
 				return EventKindResize, 0, 0, 0, int32(width), int32(height)
 			}
+		case <-stopPoll:
+			if programScreen.screenStopRequested.Load() {
+				return EventKindScreenClosed, 0, 0, 0, 0, 0
+			}
 		case <-timeoutExpiry:
-			columns, rows = ScreenSizeGet()
+			columns, rows = programScreen.ScreenSizeGet()
 			return EventKindNone, 0, 0, 0, columns, rows
 		}
 	}
 }
 
-func eventKeyRead(event *tcell.EventKey) (int32, int32, int32, int32, int32, int32) {
+func (programScreen *ProgramScreen) eventKeyRead(event *tcell.EventKey) (int32, int32, int32, int32, int32, int32) {
 	character := int32(0)
 	if event.Key() == tcell.KeyRune {
 		for _, first := range event.Str() {
@@ -255,7 +304,7 @@ func eventKeyRead(event *tcell.EventKey) (int32, int32, int32, int32, int32, int
 			break
 		}
 	}
-	columns, rows := ScreenSizeGet()
+	columns, rows := programScreen.ScreenSizeGet()
 	return EventKindKey, int32(event.Key()), character, int32(event.Modifiers()), columns, rows
 }
 
